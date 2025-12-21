@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAQ Simulator - Metriques Prometheus</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-bottom: 20px;
+            transition: background 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            background: #5568d3;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .metric-name {
+            font-size: 0.85em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .metric-unit {
+            font-size: 0.9em;
+            color: #999;
+            margin-left: 5px;
+        }
+        
+        .raw-metrics {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .raw-metrics pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #c33;
+            margin-bottom: 20px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status.online {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .status.offline {
+            background: #f44336;
+            color: white;
+        }
+        
+        .status.waiting {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .last-update {
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>DAQ Simulator - Metriques Prometheus <span id="status" class="status offline">OFFLINE</span></h1>
+        <p class="subtitle">Metriques en temps reel du simulateur Event-Builder/DAQ</p>
+        
+        <button class="refresh-btn" onclick="loadMetrics()">Actualiser</button>
+        <button class="refresh-btn" onclick="window.open('http://localhost:9898/metrics', '_blank')" style="margin-left: 10px; background: #764ba2;">Metriques brutes</button>
+        <p class="last-update" id="lastUpdate"></p>
+        
+        <div id="error" style="display:none;"></div>
+        
+        <div id="waitingMessage" class="metric-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">
+            <div style="font-size: 3em; margin-bottom: 20px;">...</div>
+            <div class="metric-name" style="font-size: 1.2em; margin-bottom: 10px;">En attente de metriques...</div>
+            <div class="metric-value" style="font-size: 1em; color: #666; font-weight: normal;">
+                Le serveur Prometheus est actif mais aucune metrique n'a encore ete collectee.<br>
+                Attendez que le simulateur traite des evenements (quelques secondes).
+            </div>
+        </div>
+        
+        <div id="metricsDisplay" class="metrics-grid" style="display: none;"></div>
+        
+        <h2 style="margin-top: 30px; margin-bottom: 15px;">Metriques brutes (format Prometheus)</h2>
+        <div class="raw-metrics">
+            <pre id="rawMetrics">Chargement...</pre>
+        </div>
+    </div>
+    
+    <script>
+        // Detecter si on est servi par le serveur proxy local
+        const isLocalServer = window.location.port === '8080' || (window.location.hostname === 'localhost' && window.location.port);
+        const isFileProtocol = window.location.protocol === 'file:';
+        const METRICS_URL = isLocalServer ? '/metrics' : (isFileProtocol ? 'http://localhost:8080/metrics' : 'http://localhost:9898/metrics');
+        
+        function parsePrometheusMetrics(text) {
+            const lines = text.split('\n').filter(line => line.trim() && !line.startsWith('#'));
+            const metrics = {};
+            
+            lines.forEach(line => {
+                const match = line.match(/^(\w+)(?:\{([^}]+)\})?\s+([\d.]+)/);
+                if (match) {
+                    const [, name, labels, value] = match;
+                    const key = labels ? `${name}{${labels}}` : name;
+                    metrics[key] = parseFloat(value);
+                }
+            });
+            
+            return metrics;
+        }
+        
+        function formatValue(value, name) {
+            if (name.includes('bytes') || name.includes('throughput')) {
+                if (value >= 1e9) return (value / 1e9).toFixed(2) + ' GB';
+                if (value >= 1e6) return (value / 1e6).toFixed(2) + ' MB';
+                if (value >= 1e3) return (value / 1e3).toFixed(2) + ' KB';
+                return value.toFixed(0) + ' B';
+            }
+            if (name.includes('latency') || name.includes('seconds')) {
+                if (value >= 1) return value.toFixed(3) + ' s';
+                if (value >= 1e-3) return (value * 1000).toFixed(2) + ' ms';
+                return (value * 1e6).toFixed(2) + ' us';
+            }
+            return value.toLocaleString('fr-FR');
+        }
+        
+        function displayMetrics(metrics) {
+            const display = document.getElementById('metricsDisplay');
+            const waiting = document.getElementById('waitingMessage');
+            
+            // Masquer le message d'attente et afficher les metriques
+            if (waiting) waiting.style.display = 'none';
+            display.style.display = 'grid';
+            display.innerHTML = '';
+            
+            const importantMetrics = [
+                { key: 'events_total{status="complete"}', label: 'EVENEMENTS COMPLETS', icon: '[OK]' },
+                { key: 'events_total{status="timeout"}', label: 'TIMEOUTS', icon: '[!]' },
+                { key: 'events_total{status="dropped"}', label: 'EVENEMENTS DROPPES', icon: '[X]' },
+                { key: 'events_total{status="partial"}', label: 'EVENEMENTS PARTIELS', icon: '[~]' },
+                { key: 'throughput_bytes_total', label: 'DEBIT TOTAL', icon: '[>]' },
+                { key: 'inflight_events', label: 'EVENEMENTS EN COURS', icon: '[*]' },
+            ];
+            
+            importantMetrics.forEach(({ key, label, icon }) => {
+                const value = metrics[key] || 0;
+                const card = document.createElement('div');
+                card.className = 'metric-card';
+                card.innerHTML = `
+                    <div class="metric-name">${icon} ${label}</div>
+                    <div class="metric-value">
+                        ${formatValue(value, key)}
+                    </div>
+                `;
+                display.appendChild(card);
+            });
+            
+            // Ajouter toutes les autres metriques
+            Object.keys(metrics).forEach(key => {
+                if (!importantMetrics.find(m => m.key === key)) {
+                    const card = document.createElement('div');
+                    card.className = 'metric-card';
+                    card.innerHTML = `
+                        <div class="metric-name">${key}</div>
+                        <div class="metric-value">${formatValue(metrics[key], key)}</div>
+                    `;
+                    display.appendChild(card);
+                }
+            });
+        }
+        
+        async function loadMetrics() {
+            const statusEl = document.getElementById('status');
+            const errorEl = document.getElementById('error');
+            const rawMetricsEl = document.getElementById('rawMetrics');
+            
+            try {
+                // Essayer d'abord avec fetch, si ca echoue (CORS), proposer une alternative
+                let response;
+                try {
+                    response = await fetch(METRICS_URL);
+                } catch (fetchError) {
+                    // Si c'est une erreur CORS, utiliser un proxy ou afficher un message
+                    if (fetchError.message.includes('CORS') || fetchError.message.includes('NetworkError')) {
+                        throw new Error('CORS: Ouvrez directement http://localhost:9898/metrics dans votre navigateur, ou utilisez PowerShell pour recuperer les metriques.');
+                    }
+                    throw fetchError;
+                }
+                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const text = await response.text();
+                rawMetricsEl.textContent = text || "(Aucune metrique disponible - le simulateur peut etre en cours de demarrage)";
+                
+                if (!text || text.trim().length === 0) {
+                    statusEl.textContent = 'EN ATTENTE';
+                    statusEl.className = 'status waiting';
+                    errorEl.style.display = 'block';
+                    errorEl.innerHTML = `
+                        <strong>En attente de metriques...</strong><br>
+                        <div style="margin-top: 10px; padding: 10px; background: #fff3cd; border-radius: 5px; border-left: 4px solid #ffc107;">
+                            <strong>Comportement normal de Prometheus :</strong><br>
+                            Les compteurs n'apparaissent qu'<strong>apres le premier evenement traite</strong>.<br>
+                            Attendez <strong>5-10 secondes</strong> que le simulateur traite les premiers evenements.<br>
+                            Les metriques apparaitront automatiquement une fois les evenements assembles.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const metrics = parsePrometheusMetrics(text);
+                if (Object.keys(metrics).length === 0) {
+                    statusEl.textContent = 'EN ATTENTE';
+                    statusEl.className = 'status offline';
+                    errorEl.style.display = 'block';
+                    errorEl.innerHTML = `
+                        <strong>Metriques en cours de collecte...</strong><br>
+                        Le serveur est actif mais aucune metrique n'a encore ete enregistree.<br>
+                        Les metriques apparaitront automatiquement une fois que des evenements seront traites.
+                    `;
+                    return;
+                }
+                
+                displayMetrics(metrics);
+                
+                statusEl.textContent = 'ONLINE';
+                statusEl.className = 'status online';
+                errorEl.style.display = 'none';
+                
+                document.getElementById('lastUpdate').textContent = 
+                    `Derniere mise a jour: ${new Date().toLocaleTimeString('fr-FR')}`;
+            } catch (error) {
+                statusEl.textContent = 'OFFLINE';
+                statusEl.className = 'status offline';
+                errorEl.style.display = 'block';
+                
+                let errorMsg = error.message;
+                if (errorMsg.includes('CORS') || errorMsg.includes('NetworkError')) {
+                    errorMsg = `
+                        <strong>Erreur CORS detectee</strong><br>
+                        Pour resoudre ce probleme (recommande) :<br>
+                        <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-top: 10px; border-left: 4px solid #2196F3;">
+                            <strong style="color: #1976D2;">Solution facile :</strong><br>
+                            <ol style="margin: 10px 0 0 20px;">
+                                <li>Ouvrez un terminal PowerShell dans le dossier du projet</li>
+                                <li>Lancez : <code style="background: white; padding: 2px 6px; border-radius: 3px;">.\\start-all.ps1</code></li>
+                                <li>Puis ouvrez : <a href="http://localhost:8080/view-metrics.html" target="_blank" style="color: #1976D2; font-weight: bold;">http://localhost:8080/view-metrics.html</a></li>
+                            </ol>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <strong>Autres options :</strong>
+                            <ul style="margin-top: 5px; margin-left: 20px;">
+                                <li>Ouvrez directement <a href="http://localhost:9898/metrics" target="_blank">http://localhost:9898/metrics</a> (format texte brut)</li>
+                                <li>Utilisez PowerShell : <code>.\\get-metrics.ps1 -Format</code></li>
+                            </ul>
+                        </div>
+                    `;
+                } else {
+                    errorMsg = `<strong>Erreur:</strong> ${error.message}. Assurez-vous que le simulateur est en cours d'execution.`;
+                }
+                
+                errorEl.innerHTML = errorMsg;
+                rawMetricsEl.textContent = `Erreur: ${error.message}\n\nEssayez d'ouvrir directement: http://localhost:9898/metrics`;
+            }
+        }
+        
+        // Charger les metriques au demarrage et toutes les 5 secondes
+        loadMetrics();
+        setInterval(loadMetrics, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+run_seconds: 30
+seed: 42
+
+sources:
+  count: 8
+  rate_hz_per_source: 5000
+  payload_bytes:
+    kind: uniform
+    min: 200
+    max: 1200
+
+network:
+  latency_ms_mean: 2.0
+  latency_ms_jitter: 1.0
+  drop_prob: 0.0005
+
+builder:
+  expected_sources: 8
+  event_timeout_ms: 20
+  max_inflight_events: 200000
+  drop_policy: oldest  # oldest | random | reject_new
+
+metrics:
+  prometheus_port: 9898
+  log_json: true
+

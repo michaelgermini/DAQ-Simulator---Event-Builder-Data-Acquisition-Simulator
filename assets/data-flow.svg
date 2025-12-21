@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1000" height="600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="boxGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ECF0F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#BDC3C7;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow">
+      <feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="500" y="30" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#2C3E50">
+    Flux de données - Modèles
+  </text>
+
+  <!-- Fragment Model -->
+  <rect x="50" y="80" width="250" height="200" rx="8" fill="url(#boxGradient)" stroke="#3498DB" stroke-width="3" filter="url(#shadow)"/>
+  <text x="175" y="110" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#2C3E50">Fragment</text>
+  <line x1="70" y1="125" x2="280" y2="125" stroke="#3498DB" stroke-width="1"/>
+  
+  <text x="70" y="150" font-family="Courier, monospace" font-size="12" fill="#34495E">event_id: u64</text>
+  <text x="70" y="170" font-family="Courier, monospace" font-size="12" fill="#34495E">source_id: u16</text>
+  <text x="70" y="190" font-family="Courier, monospace" font-size="12" fill="#34495E">seq: u64</text>
+  <text x="70" y="210" font-family="Courier, monospace" font-size="12" fill="#34495E">payload_bytes: usize</text>
+  <text x="70" y="230" font-family="Courier, monospace" font-size="12" fill="#34495E">t_gen_ns: u64</text>
+  <text x="70" y="250" font-family="Courier, monospace" font-size="12" fill="#34495E">t_arrival_ns: u64</text>
+  
+  <text x="175" y="270" font-family="Arial, sans-serif" font-size="10" font-style="italic" text-anchor="middle" fill="#7F8C8D">Généré par Source</text>
+
+  <!-- Arrow 1 -->
+  <path d="M 300 180 L 380 180" stroke="#E74C3C" stroke-width="3" fill="none" marker-end="url(#arrowRed)"/>
+  <text x="340" y="175" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#E74C3C">Network</text>
+
+  <!-- PartialEvent Model -->
+  <rect x="400" y="80" width="300" height="200" rx="8" fill="url(#boxGradient)" stroke="#E74C3C" stroke-width="3" filter="url(#shadow)"/>
+  <text x="550" y="110" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#2C3E50">PartialEvent</text>
+  <line x1="420" y1="125" x2="680" y2="125" stroke="#E74C3C" stroke-width="1"/>
+  
+  <text x="430" y="150" font-family="Courier, monospace" font-size="12" fill="#34495E">event_id: u64</text>
+  <text x="430" y="170" font-family="Courier, monospace" font-size="12" fill="#34495E">received_mask: u128</text>
+  <text x="450" y="185" font-family="Arial, sans-serif" font-size="10" font-style="italic" fill="#E67E22">(bitset pour sources)</text>
+  <text x="430" y="205" font-family="Courier, monospace" font-size="12" fill="#34495E">expected_mask: u128</text>
+  <text x="430" y="225" font-family="Courier, monospace" font-size="12" fill="#34495E">total_bytes: usize</text>
+  <text x="430" y="245" font-family="Courier, monospace" font-size="12" fill="#34495E">t_first_fragment_ns: u64</text>
+  
+  <text x="550" y="270" font-family="Arial, sans-serif" font-size="10" font-style="italic" text-anchor="middle" fill="#7F8C8D">Dans HashMap du Builder</text>
+
+  <!-- Arrow 2 -->
+  <path d="M 700 180 L 780 180" stroke="#27AE60" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+  <text x="740" y="175" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#27AE60">Complete</text>
+
+  <!-- AssembledEvent Model -->
+  <rect x="800" y="80" width="180" height="200" rx="8" fill="url(#boxGradient)" stroke="#27AE60" stroke-width="3" filter="url(#shadow)"/>
+  <text x="890" y="110" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#2C3E50">AssembledEvent</text>
+  <line x1="820" y1="125" x2="960" y2="125" stroke="#27AE60" stroke-width="1"/>
+  
+  <text x="830" y="150" font-family="Courier, monospace" font-size="12" fill="#34495E">event_id: u64</text>
+  <text x="830" y="170" font-family="Courier, monospace" font-size="12" fill="#34495E">n_fragments: usize</text>
+  <text x="830" y="190" font-family="Courier, monospace" font-size="12" fill="#34495E">total_bytes: usize</text>
+  <text x="830" y="210" font-family="Courier, monospace" font-size="12" fill="#34495E">status: EventStatus</text>
+  <text x="840" y="225" font-family="Arial, sans-serif" font-size="10" font-style="italic" fill="#E67E22">Complete | Timeout</text>
+  <text x="840" y="240" font-family="Arial, sans-serif" font-size="10" font-style="italic" fill="#E67E22">| Partial | Dropped</text>
+  <text x="830" y="260" font-family="Courier, monospace" font-size="12" fill="#34495E">latency_ns(): u64</text>
+  
+  <text x="890" y="270" font-family="Arial, sans-serif" font-size="10" font-style="italic" text-anchor="middle" fill="#7F8C8D">Vers Sink</text>
+
+  <!-- EventStatus enum -->
+  <rect x="50" y="320" width="930" height="250" rx="8" fill="#F8F9FA" stroke="#95A5A6" stroke-width="2" stroke-dasharray="5,5"/>
+  <text x="515" y="350" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#2C3E50">EventStatus (enum)</text>
+  
+  <rect x="100" y="370" width="180" height="80" rx="5" fill="#27AE60" filter="url(#shadow)"/>
+  <text x="190" y="395" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Complete</text>
+  <text x="190" y="415" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Tous les fragments</text>
+  <text x="190" y="430" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">reçus à temps</text>
+
+  <rect x="310" y="370" width="180" height="80" rx="5" fill="#F39C12" filter="url(#shadow)"/>
+  <text x="400" y="395" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Timeout</text>
+  <text x="400" y="415" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Timeout atteint</text>
+  <text x="400" y="430" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">avant complétion</text>
+
+  <rect x="520" y="370" width="180" height="80" rx="5" fill="#E74C3C" filter="url(#shadow)"/>
+  <text x="610" y="395" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Dropped</text>
+  <text x="610" y="415" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Backpressure ou</text>
+  <text x="610" y="430" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">perte réseau</text>
+
+  <rect x="730" y="370" width="180" height="80" rx="5" fill="#9B59B6" filter="url(#shadow)"/>
+  <text x="820" y="395" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Partial</text>
+  <text x="820" y="415" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">Fragments reçus</text>
+  <text x="820" y="430" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="white">mais incomplet</text>
+
+  <!-- Bitset explanation -->
+  <rect x="50" y="480" width="930" height="100" rx="8" fill="#EBF5FB" stroke="#3498DB" stroke-width="2"/>
+  <text x="515" y="505" font-family="Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#2C3E50">Bitset pour vérification de complétude</text>
+  
+  <text x="80" y="530" font-family="Courier, monospace" font-size="11" fill="#34495E">received_mask: u128 = 0b00000011  (sources 0 et 1 reçues)</text>
+  <text x="80" y="550" font-family="Courier, monospace" font-size="11" fill="#34495E">expected_mask: u128 = 0b00000111  (sources 0, 1, 2 attendues)</text>
+  <text x="80" y="570" font-family="Courier, monospace" font-size="11" fill="#27AE60">is_complete() = (received_mask == expected_mask)  → O(1) vérification</text>
+
+  <!-- Arrow markers -->
+  <defs>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#E74C3C"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#27AE60"/>
+    </marker>
+  </defs>
+
+</svg>
+
