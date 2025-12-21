@@ -1,5 +1,7 @@
 # DAQ Simulator - Event Builder / Data Acquisition Simulator
 
+![DAQ Simulator](assets/DAQ-Simulateur.png)
+
 Un simulateur de système DAQ (Data Acquisition) qui simule l'assemblage d'événements depuis plusieurs sources réseau.
 
 ## Fonctionnalités
@@ -18,7 +20,10 @@ daq-sim/
 ├── Cargo.toml
 ├── config.yaml          # Configuration par défaut
 ├── assets/
-│   └── architecture.svg # Diagramme d'architecture
+│   ├── architecture.svg # Diagramme d'architecture
+│   ├── data-flow.svg    # Diagramme de flux de données
+│   ├── DAQ-Simulateur.png # Image de présentation
+│   └── metrics.png       # Capture d'écran des métriques
 ├── src/
 │   ├── main.rs          # Point d'entrée
 │   ├── config.rs        # Gestion de la configuration YAML
@@ -124,6 +129,8 @@ metrics:
 ```
 
 ## Métriques Prometheus
+
+![Métriques Prometheus](assets/metrics.png)
 
 Le serveur Prometheus est accessible sur `http://localhost:9898/metrics`
 
